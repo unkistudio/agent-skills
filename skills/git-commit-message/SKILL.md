@@ -165,4 +165,4 @@ Never push or amend unless asked, and never describe changes that are not in the
 
 ---
 
-Source: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), licensed under CC BY 3.0.
+Source: Conventional Commits 1.0.0, by the Conventional Commits contributors, licensed under CC BY 3.0.
