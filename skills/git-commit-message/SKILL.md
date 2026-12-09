@@ -1,183 +1,168 @@
 ---
 name: git-commit-messages
-description: Generate Conventional Commits messages from the current git diff. Use whenever the user asks to write a commit, a commit message, or says "commit this", "based on the diff", "stage and commit" — even if they don't say "Conventional Commits". Outputs a ready-to-paste git commit -m command and never runs it.
+description: Write commit messages that follow Conventional Commits 1.0.0, and make the commit when the user asks for one. Use whenever the user asks to write a commit, a commit message, or says "commit this", "commit what we have", "stage and commit" — even if they don't say "Conventional Commits".
 ---
 
 # Git Commit Messages
 
-## Overview
+Write commit messages exactly as defined by Conventional Commits 1.0.0, and commit when the user asks for a commit.
 
-Turn the current diff into a commit message the user can paste straight into their terminal. Read what actually changed, work out the single idea behind it, then write a Conventional Commits message. The output is a command, not an action — you never run `git commit` yourself.
-
-## When to Use
-
-- The user asks for a commit message, a commit, or "write the commit for the current diff".
-- The user says "commit this", "stage and commit", or "what should this commit say?".
-- You finish a coding task and the project convention is to close with a commit message (see the repo's `AGENTS.md`).
-
-**When NOT to use:**
-
-- The user only wants a code review, a diff summary, or a changelog entry.
-- The working tree is clean — say so instead of inventing a message.
-- The user explicitly asked you to make the commit — then still write the message first, but you may run it if they asked.
-
-## Workflow
-
-### 1. Inspect the diff
-
-Start broad, then zoom in. The goal is to understand scope before writing a word.
-
-```bash
-git status
-git diff --cached --stat
-git diff --stat
-```
-
-- Prefer the **staged** diff (`--cached`) when anything is staged — that is what will be committed.
-- Fall back to the **unstaged** diff when nothing is staged.
-- If `git status` shows a clean tree, stop and tell the user there is nothing to commit.
-
-Then read the full diff (`git diff --cached` or `git diff`). The `--stat` only tells you which files moved; the hunks tell you what the change means.
-
-### 2. Classify the change
-
-Pick one **type** and one **scope**. If the diff genuinely contains more than one unrelated concern, do not force it into one message — propose a split (see below).
-
-### 3. Draft the message
-
-Write the subject first, then add body lines only when they earn their place. The body explains **what** changed in more detail and, more importantly, **why**.
-
-### 4. Emit the command
-
-Output a single fenced `bash` block containing the `git commit` command. Use **exactly one** plain `-m "..."` flag holding the whole message — no `$'...'` quoting, no `\n` escapes. Never chain `-m -m -m`. Never execute it, never stage files, never print commentary inside the block.
-
-## Conventional Commits Format
+## Commit Structure
 
 ```
-<type>(<scope>): <subject>
+<type>[optional scope]: <description>
+
+[optional body]
+
+[optional footer(s)]
 ```
 
-One line, always. No body, no footer.
+## Structural Elements
 
-### Types
+The commit contains the following structural elements, to communicate intent to the consumers of your library:
 
-| Type | Use for |
-|------|---------|
-| `feat` | A new feature or capability visible to users |
-| `fix` | A bug fix |
-| `docs` | Documentation only |
-| `style` | Formatting, white space, missing semi-colons — no behaviour change |
-| `refactor` | A code change that neither fixes a bug nor adds a feature |
-| `perf` | A change that improves performance |
-| `test` | Adding or correcting tests |
-| `build` | Build system or dependency changes |
-| `ci` | CI configuration and scripts |
-| `chore` | Other maintenance that does not touch src or test |
-| `revert` | Reverting a previous commit |
+1. **fix:** a commit of the *type* `fix` patches a bug in your codebase (this correlates with `PATCH` in Semantic Versioning).
 
-### Rules
+2. **feat:** a commit of the *type* `feat` introduces a new feature to the codebase (this correlates with `MINOR` in Semantic Versioning).
 
-- **Subject**: imperative mood ("add", not "added" or "adds"), lower-case, no trailing full stop, 72 characters or fewer.
-- **Scope**: the module, area or file group affected — `auth`, `dashboard`, `api`, `deps`. Omit it only when the change is genuinely repo-wide.
-- **One line only**: always emit a single flat subject line, e.g. `git commit -m "feat(search): add incremental result filtering"`. Never add a body, never use `$'...'` quoting, never embed `\n`.
-- **Footer**: not included. If a `BREAKING CHANGE` note is truly needed, say so in a short sentence of commentary outside the code block.
+3. **BREAKING CHANGE:** a commit that has a footer `BREAKING CHANGE:`, or appends a `!` after the type/scope, introduces a breaking API change (correlating with `MAJOR` in Semantic Versioning). A BREAKING CHANGE can be part of commits of any *type*.
 
-The subject should name the area or general idea changed so it stands on its own later.
+4. *types* other than `fix:` and `feat:` are allowed, for example @commitlint/config-conventional (based on the Angular convention) recommends `build:`, `chore:`, `ci:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, and others.
 
-## Scaling by Change Size
+5. *footers* other than `BREAKING CHANGE: <description>` may be provided and follow a convention similar to git trailer format.
 
-Match the length to the change, but the message is always a **single line**. No body, ever.
-
-| Change | Shape |
-|--------|-------|
-| One file, trivial (typo, one-liner) | subject only |
-| Focused multi-file change | subject only |
-| Large or multi-area change | subject only |
-| Mixed unrelated concerns | propose split commits, one message each |
-
-## UK Spelling
-
-The user writes in UK English, so the message must too. This applies to the subject, body and scope.
-
-- `initialise`, not `initialize`
-- `colour`, `behaviour`, `organisation`, `centre`
-- `optimise`, `normalise`, `serialise`
-- Use British forms even when the code identifiers use American spelling — the message is prose, the code is not.
-
-## Output Format
-
-Emit exactly one fenced `bash` block with a single plain `-m "..."` flag:
-
-```bash
-git commit -m "feat(search): add incremental result filtering"
-```
-
-Always a plain quoted one-liner. Do not run the command. Do not add `git add` unless the user asked you to stage. Do not wrap the message in a here-doc or use `-F`. Do not use `$'...'` quoting or `\n` escapes. Do not split the message across multiple `-m` flags under any circumstances.
-
-## Splitting Unrelated Changes
-
-A commit should do one thing. If the diff mixes concerns, say so and propose the split with a message for each, rather than bundling them.
-
-Signals the diff should be split:
-
-- A feature change alongside an unrelated refactor.
-- Formatting churn mixed into a logic change.
-- Two independent bug fixes touching different modules.
-- Dependency bumps bundled with source changes.
+Additional types are not mandated by the Conventional Commits specification, and have no implicit effect in Semantic Versioning (unless they include a BREAKING CHANGE). A scope may be provided to a commit's type, to provide additional contextual information and is contained within parenthesis, e.g., `feat(parser): add ability to parse arrays`.
 
 ## Examples
 
-**Example 1 — trivial fix**
-Input: one line in `styles/theme.css` changing a wrong colour variable.
-Output:
-```bash
-git commit -m "fix(theme): correct button hover colour"
+### Commit message with description and breaking change footer
+
+```
+feat: allow provided config object to extend other configs
+
+BREAKING CHANGE: `extends` key in config file is now used for extending other config files
 ```
 
-**Example 2 — focused feature**
-Input: added JWT auth across `auth.js` and `routes.js`.
-Output:
-```bash
-git commit -m "feat(auth): implement JWT-based authentication"
+### Commit message with `!` to draw attention to breaking change
+
+```
+feat!: send an email to the customer when a product is shipped
 ```
 
-**Example 3 — larger, multi-file**
-Input: reworked a results table into a sortable, paginated component across `table.js`, `table.css` and `theme.css`.
-Output:
-```bash
-git commit -m "feat(table): add sorting and pagination to the results table"
+### Commit message with scope and `!` to draw attention to breaking change
+
+```
+feat(api)!: send an email to the customer when a product is shipped
 ```
 
-**Example 4 — breaking change**
-Input: renamed a public function and changed its return shape.
-Output:
-```bash
-git commit -m "refactor(api): rename getTask to getTaskById"
+### Commit message with both `!` and BREAKING CHANGE footer
+
 ```
-Mention the breaking change in a sentence outside the code block if needed.
+feat!: drop support for Node 6
 
-## Red Flags
+BREAKING CHANGE: use JavaScript features not available in Node 6.
+```
 
-- Running `git commit`, `git add`, `git amend`, or `git push` without being asked.
-- Inventing changes that are not in the diff, or describing a file that did not change.
-- Claiming tests passed, when no tests were run.
-- A subject that states the obvious ("update code", "fix stuff", "changes").
-- Pasting American spellings into the message.
-- Bundling unrelated work into one commit because it happened to be in the same diff.
-- Chaining multiple `-m` flags instead of one message.
-- Using `$'...'` quoting or `\n` escapes instead of a plain `-m "..."`.
-- Adding a body when a single subject line is enough.
+### Commit message with no body
 
-## Checklist
+```
+docs: correct spelling of CHANGELOG
+```
 
-Before emitting the command:
+### Commit message with scope
 
-- [ ] `git status` confirms there are changes to commit.
-- [ ] The staged diff was preferred, or the fallback explicitly noted.
-- [ ] The type and scope match the change.
-- [ ] The subject is imperative, lower-case, and within 72 characters.
-- [ ] The message is a single line with no body or footer.
-- [ ] The command is a plain `git commit -m "..."` with no `$'...'` or `\n`.
-- [ ] All spelling is UK English.
-- [ ] Unrelated concerns were split or flagged.
-- [ ] The output is one fenced `bash` block with the command, not an execution.
+```
+feat(lang): add Polish language
+```
+
+### Commit message with multi-paragraph body and multiple footers
+
+```
+fix: prevent racing of requests
+
+Introduce a request id and a reference to latest request. Dismiss
+incoming responses other than from latest request.
+
+Remove timeouts which were used to mitigate the racing issue but are
+obsolete now.
+
+Reviewed-by: Z
+Refs: #123
+```
+
+## Specification
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
+
+1. Commits MUST be prefixed with a type, which consists of a noun, `feat`, `fix`, etc., followed by the OPTIONAL scope, OPTIONAL `!`, and REQUIRED terminal colon and space.
+
+2. The type `feat` MUST be used when a commit adds a new feature to your application or library.
+
+3. The type `fix` MUST be used when a commit represents a bug fix for your application.
+
+4. A scope MAY be provided after a type. A scope MUST consist of a noun describing a section of the codebase surrounded by parenthesis, e.g., `fix(parser):`
+
+5. A description MUST immediately follow the colon and space after the type/scope prefix. The description is a short summary of the code changes, e.g., *fix: array parsing issue when multiple spaces were contained in string*.
+
+6. A longer commit body MAY be provided after the short description, providing additional contextual information about the code changes. The body MUST begin one blank line after the description.
+
+7. A commit body is free-form and MAY consist of any number of newline separated paragraphs.
+
+8. One or more footers MAY be provided one blank line after the body. Each footer MUST consist of a word token, followed by either a `:<space>` or `<space>#` separator, followed by a string value (this is inspired by the git trailer convention).
+
+9. A footer's token MUST use `-` in place of whitespace characters, e.g., `Acked-by` (this helps differentiate the footer section from a multi-paragraph body). An exception is made for `BREAKING CHANGE`, which MAY also be used as a token.
+
+10. A footer's value MAY contain spaces and newlines, and parsing MUST terminate when the next valid footer token/separator pair is observed.
+
+11. Breaking changes MUST be indicated in the type/scope prefix of a commit, or as an entry in the footer.
+
+12. If included as a footer, a breaking change MUST consist of the uppercase text BREAKING CHANGE, followed by a colon, space, and description, e.g., *BREAKING CHANGE: environment variables now take precedence over config files*.
+
+13. If included in the type/scope prefix, breaking changes MUST be indicated by a `!` immediately before the `:`. If `!` is used, `BREAKING CHANGE:` MAY be omitted from the footer section, and the commit description SHALL be used to describe the breaking change.
+
+14. Types other than `feat` and `fix` MAY be used in your commit messages, e.g., *docs: update ref docs.*
+
+15. The units of information that make up Conventional Commits MUST NOT be treated as case-sensitive by implementors, with the exception of BREAKING CHANGE which MUST be uppercase.
+
+16. BREAKING-CHANGE MUST be synonymous with BREAKING CHANGE, when used as a token in a footer.
+
+## Revert Commits
+
+Conventional Commits does not make an explicit effort to define revert behavior. Instead we leave it to tooling authors to use the flexibility of *types* and *footers* to develop their logic for handling reverts.
+
+One recommendation is to use the `revert` type, and a footer that references the commit SHAs that are being reverted:
+
+```
+revert: let us never again speak of the noodle incident
+
+Refs: 676104e, a215868
+```
+
+## Applying It
+
+1. **Inspect the diff.** Run `git status` and `git diff --cached --stat` (or `git diff --stat` when nothing is staged), then read the full hunks. Prefer the staged diff, because that is what will be committed. If the tree is clean, say so and stop.
+
+2. **Choose the type.** Use `feat` for a new feature and `fix` for a bug fix. Other types are allowed when they describe the change better. Add a scope only when it adds useful context.
+
+3. **Write the message.** Follow the structure above: type, optional scope, optional `!`, colon and space, description; optional body one blank line later; optional footers one blank line later.
+
+4. **Commit when asked.** Write the message with one `-m` per paragraph:
+
+   ```bash
+   git commit -m "fix: prevent racing of requests" \
+     -m "Introduce a request id and a reference to latest request." \
+     -m "Reviewed-by: Z" \
+     -m "Refs: #123"
+   ```
+
+   A single-line message uses one `-m`. Never use `$'...'` quoting or embed `\n` escapes. Stage only the files the message covers, and report the short hash once `git commit` exits zero.
+
+5. **If the request was only for the wording,** show the message and the command, and stop.
+
+If the diff mixes changes that need different types, make multiple commits.
+
+Never push or amend unless asked, and never describe changes that are not in the diff.
+
+---
+
+Source: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), licensed under CC BY 3.0.
